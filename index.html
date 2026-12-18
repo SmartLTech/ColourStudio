@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f3ef">
+  <meta name="description" content="A creative colour palette studio for artists. Generate, customise, save and export colour palettes.">
+  <title>Colour Studio</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Colour Studio home">
+        <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
+        <span>colour<span class="brand-light">studio</span></span>
+      </a>
+      <div class="top-actions">
+        <span id="connectionStatus" class="status-pill"><i></i><span>Ready</span></span>
+        <button id="themeBtn" class="icon-btn" aria-label="Toggle colour theme" title="Toggle theme">◐</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">YOUR CREATIVE COLOUR SPACE</p>
+          <h1>Find your <em>perfect</em><br class="desktop-break"> palette.</h1>
+          <p class="intro-copy">Explore colour relationships, build combinations and save inspiration for your next piece.</p>
+        </div>
+        <div class="intro-stamp" aria-hidden="true"><span>MAKE</span><b>COLOUR</b><span>YOUR OWN</span><i>✳</i></div>
+      </section>
+
+      <section class="workspace">
+        <div class="panel generator-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">01 / CREATE</p><h2>Palette generator</h2></div>
+            <button id="randomBtn" class="subtle-btn">↻ <span>Surprise me</span></button>
+          </div>
+
+          <div class="palette-preview" id="palettePreview" aria-label="Current colour palette">
+            <button class="swatch" data-index="0" aria-label="Edit colour 1"><span class="swatch-edit">✎</span><span class="swatch-number">01</span></button>
+            <button class="swatch" data-index="1" aria-label="Edit colour 2"><span class="swatch-edit">✎</span><span class="swatch-number">02</span></button>
+            <button class="swatch" data-index="2" aria-label="Edit colour 3"><span class="swatch-edit">✎</span><span class="swatch-number">03</span></button>
+            <button class="swatch" data-index="3" aria-label="Edit colour 4"><span class="swatch-edit">✎</span><span class="swatch-number">04</span></button>
+            <button class="swatch" data-index="4" aria-label="Edit colour 5"><span class="swatch-edit">✎</span><span class="swatch-number">05</span></button>
+          </div>
+
+          <div class="palette-meta">
+            <div><span class="meta-label">CURRENT PALETTE</span><strong id="paletteName">Soft beginnings</strong></div>
+            <button id="saveBtn" class="primary-btn">♡ <span>Save palette</span></button>
+          </div>
+
+          <div class="divider"></div>
+          <div class="control-grid">
+            <div class="control-block">
+              <label for="harmonySelect">Colour harmony</label>
+              <select id="harmonySelect">
+                <option value="analogous">Analogous</option>
+                <option value="complementary">Complementary</option>
+                <option value="triadic">Triadic</option>
+                <option value="split">Split complementary</option>
+                <option value="tetradic">Tetradic</option>
+                <option value="monochromatic">Monochromatic</option>
+                <option value="random">Surprise me</option>
+              </select>
+            </div>
+            <div class="control-block">
+              <label for="baseColor">Starting colour</label>
+              <div class="color-input-wrap"><input id="baseColor" type="color" value="#c77d68"><span id="baseHex">#C77D68</span></div>
+            </div>
+          </div>
+          <button id="generateBtn" class="generate-btn"><span>✳</span> Generate palette <span class="arrow">→</span></button>
+        </div>
+
+        <aside class="panel tools-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">02 / REFINE</p><h2>Colour explorer</h2></div>
+            <span class="tiny-spark">✳</span>
+          </div>
+          <p class="muted">Choose a colour to explore its values and fine-tune your palette.</p>
+          <div class="picker-area">
+            <div class="picker-top">
+              <div class="wheel-wrap"><input id="wheelColor" type="color" value="#c77d68" aria-label="Choose a colour"></div>
+              <div class="picker-values">
+                <span class="meta-label">SELECTED COLOUR</span>
+                <strong id="selectedHex">#C77D68</strong>
+                <span id="selectedRgb" class="muted small">RGB 199, 125, 104</span>
+                <span id="selectedHsl" class="muted small">HSL 12°, 45%, 59%</span>
+              </div>
+            </div>
+            <div class="range-row"><label for="lightness">Lightness</label><input id="lightness" type="range" min="10" max="90" value="59"><output id="lightnessValue">59%</output></div>
+            <button id="applyColorBtn" class="outline-btn">Apply to selected swatch</button>
+          </div>
+          <div class="tip-box"><span>✦</span><p><strong>Colour tip</strong><br>Tap any swatch to edit it. Use the colour picker to explore new shades without losing your palette.</p></div>
+        </aside>
+      </section>
+
+      <section class="saved-section">
+        <div class="section-heading">
+          <div><p class="eyebrow">03 / COLLECT</p><h2>Your saved palettes <span id="savedCount" class="count-badge">0</span></h2></div>
+          <div class="collection-actions">
+            <button id="exportJsonBtn" class="outline-btn compact">Export collection</button>
+            <button id="importBtn" class="outline-btn compact">Import</button>
+            <input id="importFile" type="file" accept="application/json,.json" hidden>
+          </div>
+        </div>
+        <div id="savedGrid" class="saved-grid">
+          <div class="empty-state"><span>✳</span><strong>Your collection starts here</strong><p>Save a palette you love and it will appear here.</p></div>
+        </div>
+      </section>
+      <footer><span>COLOUR STUDIO</span><span>Made for curious creatives <b>✳</b></span><span id="versionText">OFFLINE READY</span></footer>
+    </main>
+  </div>
+
+  <dialog id="editDialog" class="edit-dialog">
+    <form method="dialog" id="editForm">
+      <div class="dialog-head"><div><p class="eyebrow">CUSTOMISE</p><h2>Edit colour</h2></div><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
+      <label class="dialog-color-label">Choose a colour<input id="dialogColor" type="color" value="#c77d68"></label>
+      <label>HEX value<input id="dialogHex" type="text" maxlength="7" spellcheck="false" placeholder="#C77D68"></label>
+      <div class="dialog-actions"><button class="outline-btn" value="cancel">Cancel</button><button id="dialogApply" class="primary-btn" value="default">Apply colour</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="nameDialog" class="edit-dialog">
+    <form method="dialog" id="nameForm">
+      <div class="dialog-head"><div><p class="eyebrow">YOUR COLLECTION</p><h2>Name this palette</h2></div><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
+      <label>Palette name<input id="nameInput" type="text" maxlength="40" placeholder="A little colour inspiration"></label>
+      <div class="dialog-actions"><button class="outline-btn" value="cancel">Cancel</button><button id="nameSaveBtn" class="primary-btn" value="default">Save palette</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

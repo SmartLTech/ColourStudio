@@ -1,0 +1,57 @@
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const STORAGE_KEY = "colour-studio-palettes-v1";
+  const THEME_KEY = "colour-studio-theme";
+  const starter = ["#C77D68","#E8B66A","#E9DCC7","#849B88","#596C68"];
+  let palette = [...starter];
+  let selectedIndex = 0;
+  let saved = loadSaved();
+  let pendingSave = false;
+  let toastTimer;
+
+  function loadSaved(){ try { const v=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]"); return Array.isArray(v)?v:[]; } catch { return []; } }
+  function persist(){ try { localStorage.setItem(STORAGE_KEY,JSON.stringify(saved)); } catch { notify("Storage is full. Export your collection to keep a backup."); } }
+  function normaliseHex(hex){ let h=String(hex||"").trim().replace(/^#/,""); if(/^[0-9a-f]{3}$/i.test(h)) h=h.split("").map(x=>x+x).join(""); return /^[0-9a-f]{6}$/i.test(h)?"#"+h.toUpperCase():null; }
+  function hexToRgb(hex){ const h=normaliseHex(hex)||"#000000"; return {r:parseInt(h.slice(1,3),16),g:parseInt(h.slice(3,5),16),b:parseInt(h.slice(5,7),16)}; }
+  function rgbToHsl(r,g,b){ r/=255;g/=255;b/=255;const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;let h=0,s=0,l=(max+min)/2;if(d){s=d/(1-Math.abs(2*l-1));switch(max){case r:h=((g-b)/d)%6;break;case g:h=(b-r)/d+2;break;default:h=(r-g)/d+4;}h*=60;if(h<0)h+=360;}return {h:Math.round(h),s:Math.round(s*100),l:Math.round(l*100)}; }
+  function hslToHex(h,s,l){ s/=100;l/=100;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;let r=0,g=0,b=0;if(h<60){r=c;g=x}else if(h<120){r=x;g=c}else if(h<180){g=c;b=x}else if(h<240){g=x;b=c}else if(h<300){r=x;b=c}else{r=c;b=x}const cv=n=>Math.round((n+m)*255).toString(16).padStart(2,"0");return "#"+cv(r)+cv(g)+cv(b).toUpperCase();}
+  function hueColor(base,offset,s,l){return hslToHex((base+offset+360)%360,s,l);}
+  function buildPalette(base,mode){const rgb=hexToRgb(base),hsl=rgbToHsl(rgb.r,rgb.g,rgb.b),h=hsl.h,s=Math.max(28,Math.min(78,hsl.s)),l=Math.max(35,Math.min(68,hsl.l));let offsets;
+    switch(mode){case"complementary":offsets=[0,180,155,205,25];break;case"triadic":offsets=[0,120,240,15,195];break;case"split":offsets=[0,150,210,25,330];break;case"tetradic":offsets=[0,90,180,270,45];break;case"monochromatic":return [hslToHex(h,s,Math.max(18,l-27)),hslToHex(h,s,Math.max(25,l-13)),hslToHex(h,s,l),hslToHex(h,Math.max(18,s-17),Math.min(85,l+14)),hslToHex(h,Math.max(15,s-28),Math.min(94,l+27))];case"random":return Array.from({length:5},()=>hslToHex(Math.floor(Math.random()*360),35+Math.random()*45,35+Math.random()*40));default:offsets=[-35,-17,0,17,35];}
+    return offsets.map((off,i)=>hueColor(h,off,Math.max(25,s-(i===0?0:Math.abs(off)>100?10:0)),Math.max(28,Math.min(76,l+(i===1?7:i===3?-7:i===4?13:0)))));
+  }
+  function renderPalette(){const nodes=document.querySelectorAll(".swatch");nodes.forEach((node,i)=>{node.style.background=palette[i];node.querySelector(".swatch-number").textContent=String(i+1).padStart(2,"0");node.setAttribute("aria-label",`Edit colour ${i+1}, ${palette[i]}`);});$("paletteName").textContent="Untitled palette";$("baseColor").value=palette[0];$("baseHex").textContent=palette[0];updateExplorer(palette[selectedIndex]);}
+  function updateExplorer(hex){const c=normaliseHex(hex)||palette[selectedIndex],rgb=hexToRgb(c),hsl=rgbToHsl(rgb.r,rgb.g,rgb.b);$("wheelColor").value=c;$("selectedHex").textContent=c;$("selectedRgb").textContent=`RGB ${rgb.r}, ${rgb.g}, ${rgb.b}`;$("selectedHsl").textContent=`HSL ${hsl.h}°, ${hsl.s}%, ${hsl.l}%`;$("lightness").value=hsl.l;$("lightnessValue").textContent=hsl.l+"%";}
+  function notify(message){const t=$("toast");t.textContent=message;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2400);}
+  function renderSaved(){const grid=$("savedGrid");$("savedCount").textContent=saved.length;if(!saved.length){grid.innerHTML='<div class="empty-state"><span>✳</span><strong>Your collection starts here</strong><p>Save a palette you love and it will appear here.</p></div>';return;}grid.innerHTML="";saved.forEach((item,index)=>{const card=document.createElement("article");card.className="saved-card";const strip=document.createElement("div");strip.className="saved-colors";item.colors.forEach(c=>{const s=document.createElement("span");s.style.background=normaliseHex(c)||"#888";strip.appendChild(s)});const bottom=document.createElement("div");bottom.className="saved-card-bottom";const title=document.createElement("div");title.className="saved-card-title";title.textContent=item.name||"Untitled palette";const actions=document.createElement("div");actions.className="saved-card-actions";const make=(label,titleText,fn)=>{const b=document.createElement("button");b.className="mini-btn";b.textContent=label;b.title=titleText;b.addEventListener("click",fn);return b};actions.append(make("↥","Load palette",()=>{palette=[...item.colors];selectedIndex=0;renderPalette();notify("Palette loaded.");}),make("✎","Rename palette",()=>renameSaved(index)),make(item.favorite?"♥":"♡","Toggle favourite",()=>{saved[index].favorite=!saved[index].favorite;persist();renderSaved();}),make("×","Delete palette",()=>{if(confirm("Delete this saved palette?")){saved.splice(index,1);persist();renderSaved();notify("Palette deleted.");}}));bottom.append(title,actions);const meta=document.createElement("div");meta.className="saved-card-meta";meta.textContent=(item.favorite?"FAVOURITE · ":"")+item.colors.length+" COLOURS";card.append(strip,bottom,meta);grid.appendChild(card);});}
+  function openSave(){pendingSave=true;$("nameInput").value="";$("nameDialog").showModal();setTimeout(()=>$("nameInput").focus(),50);}
+  function renameSaved(index){const next=prompt("Choose a new name:",saved[index].name||"Untitled palette");if(next===null)return;saved[index].name=next.trim()||"Untitled palette";persist();renderSaved();notify("Palette renamed.");}
+  function saveCurrent(name){saved.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:name.trim()||"Untitled palette",colors:[...palette],favorite:false,created:new Date().toISOString()});persist();renderSaved();notify("Palette saved to your collection.");}
+  function exportJson(){const blob=new Blob([JSON.stringify({app:"Colour Studio",version:1,palettes:saved},null,2)],{type:"application/json"});download(blob,"colour-studio-collection.json");notify("Collection exported.");}
+  function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  function importJson(file){const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result),items=Array.isArray(data)?data:data.palettes;if(!Array.isArray(items))throw Error();const clean=items.filter(x=>x&&Array.isArray(x.colors)&&x.colors.length===5&&x.colors.every(c=>normaliseHex(c))).map(x=>({id:x.id||Date.now().toString(36)+Math.random(),name:String(x.name||"Imported palette").slice(0,40),colors:x.colors.map(normaliseHex),favorite:!!x.favorite,created:x.created||new Date().toISOString()}));saved=[...clean,...saved];persist();renderSaved();notify(`${clean.length} palette(s) imported.`);}catch{notify("That file doesn't contain a valid Colour Studio collection.");}};reader.readAsText(file);}
+  function exportPng(colors,name){const canvas=document.createElement("canvas");canvas.width=1200;canvas.height=560;const ctx=canvas.getContext("2d");ctx.fillStyle="#f5f3ef";ctx.fillRect(0,0,1200,560);ctx.fillStyle="#292923";ctx.font="bold 25px Arial";ctx.fillText("COLOUR STUDIO",60,65);ctx.fillStyle="#777";ctx.font="18px Arial";ctx.fillText(name,60,100);const w=1080/colors.length;colors.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(60+i*w,145,w,270);ctx.fillStyle="#292923";ctx.font="bold 18px Arial";ctx.fillText(c,60+i*w+12,450);});ctx.fillStyle="#888";ctx.font="14px Arial";ctx.fillText("A palette made with Colour Studio",60,515);canvas.toBlob(blob=>{if(blob){download(blob,(name||"colour-palette").toLowerCase().replace(/[^a-z0-9]+/g,"-")+".png");notify("PNG palette exported.");}},"image/png");}
+
+  document.querySelectorAll(".swatch").forEach(btn=>btn.addEventListener("click",()=>{selectedIndex=Number(btn.dataset.index);const c=palette[selectedIndex];$("dialogColor").value=c;$("dialogHex").value=c;$("editDialog").showModal();}));
+  $("dialogColor").addEventListener("input",e=>$("dialogHex").value=e.target.value.toUpperCase());
+  $("dialogHex").addEventListener("input",e=>{const c=normaliseHex(e.target.value);if(c)$("dialogColor").value=c;});
+  $("dialogApply").addEventListener("click",e=>{e.preventDefault();const c=normaliseHex($("dialogHex").value);if(!c){notify("Enter a valid HEX colour, such as #C77D68.");return;}palette[selectedIndex]=c;renderPalette();$("editDialog").close();});
+  $("generateBtn").addEventListener("click",()=>{palette=buildPalette($("baseColor").value,$("harmonySelect").value);selectedIndex=0;renderPalette();notify("A fresh palette has been created.");});
+  $("randomBtn").addEventListener("click",()=>{const modes=["analogous","complementary","triadic","split","tetradic","monochromatic"];const base=hslToHex(Math.floor(Math.random()*360),45+Math.random()*35,38+Math.random()*30);$("baseColor").value=base;$("harmonySelect").value=modes[Math.floor(Math.random()*modes.length)];palette=buildPalette(base,$("harmonySelect").value);selectedIndex=0;renderPalette();notify("A little colour inspiration.");});
+  $("baseColor").addEventListener("input",e=>$("baseHex").textContent=e.target.value.toUpperCase());
+  $("wheelColor").addEventListener("input",e=>updateExplorer(e.target.value));
+  $("lightness").addEventListener("input",e=>{const hsl=rgbToHsl(...Object.values(hexToRgb($("wheelColor").value)));const c=hslToHex(hsl.h,hsl.s,Number(e.target.value));updateExplorer(c);});
+  $("applyColorBtn").addEventListener("click",()=>{palette[selectedIndex]=$("wheelColor").value.toUpperCase();renderPalette();notify(`Updated colour ${selectedIndex+1}.`);});
+  $("saveBtn").addEventListener("click",openSave);
+  $("nameSaveBtn").addEventListener("click",e=>{e.preventDefault();saveCurrent($("nameInput").value);$("nameDialog").close();});
+  $("exportJsonBtn").addEventListener("click",exportJson);
+  $("importBtn").addEventListener("click",()=>$("importFile").click());
+  $("importFile").addEventListener("change",e=>{if(e.target.files[0])importJson(e.target.files[0]);e.target.value="";});
+  $("themeBtn").addEventListener("click",()=>{document.body.classList.toggle("dark");localStorage.setItem(THEME_KEY,document.body.classList.contains("dark")?"dark":"light");});
+  if(localStorage.getItem(THEME_KEY)==="dark")document.body.classList.add("dark");
+  if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").then(()=>{}).catch(()=>{}));}
+  function connection(){const offline=!navigator.onLine;$("connectionStatus").classList.toggle("offline",offline);$("connectionStatus").querySelector("span").textContent=offline?"Offline mode":"Ready";$("versionText").textContent=offline?"WORKING OFFLINE":"OFFLINE READY";}
+  window.addEventListener("online",connection);window.addEventListener("offline",connection);
+  renderPalette();renderSaved();connection();
+})();
